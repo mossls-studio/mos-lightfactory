@@ -1,0 +1,69 @@
+{
+  "category": {
+    "zh": "MOS 光效",
+    "en": "MOS Light"
+  },
+  "name": {
+    "zh": "mos_光工厂",
+    "en": "mos_lightfactory"
+  },
+  "description": {
+    "zh": "多元件光学镜头光晕插件：内置 6 款真实光学预设（105mm 经典、变形宽银幕蓝、星芒滤镜、烈日耀斑、科幻光环、金色圣光），支持彩虹棱镜扇光、光谱衍射光环、星芒控制、镜头边缘遮挡衰减与透明/黑底独立输出。",
+    "en": "Multi-element optical lens flare synthesizer with 6 authentic optical presets (Classic 105mm, Anamorphic Blue, Star Filter, Bright Sunburst, Sci-Fi Ring, Golden Sacred), rainbow prism chroma fan, spectral diffraction ring halo, spike controls, realistic edge obscuration fade, and transparent unmult / black background modes."
+  },
+  "groups": {
+    "光学元件": { "zh": "光学元件", "en": "Optical Elements" },
+    "边缘与输出": { "zh": "边缘与输出", "en": "Edge & Output" }
+  },
+  "params": {
+    "preset": {
+      "name": { "zh": "光学预设", "en": "Optical Preset" },
+      "options": {
+        "zh": [
+          "105mm 经典",
+          "变形宽银幕蓝",
+          "星芒滤镜",
+          "烈日耀斑",
+          "科幻光环",
+          "金色圣光"
+        ],
+        "en": [
+          "Classic 105mm",
+          "Anamorphic Blue",
+          "Star Filter",
+          "Bright Sunburst",
+          "Sci-Fi Ring",
+          "Golden Sacred"
+        ]
+      }
+    },
+    "position": { "name": { "zh": "光源位置", "en": "Light Position" } },
+    "brightness": { "name": { "zh": "亮度 %", "en": "Brightness %" } },
+    "scale": { "name": { "zh": "缩放 %", "en": "Scale %" } },
+    "angle": { "name": { "zh": "旋转角度", "en": "Angle" } },
+    "color": { "name": { "zh": "全局染色", "en": "Global Tint" } },
+    "star_spikes": { "name": { "zh": "星芒强度 %", "en": "Star Spikes %" } },
+    "spike_count": { "name": { "zh": "星芒条数 (0=自动)", "en": "Spike Count (0=Auto)" } },
+    "chroma_fan_intensity": { "name": { "zh": "彩虹棱镜扇光 %", "en": "Chroma Fan Intensity %" } },
+    "ring_halo_intensity": { "name": { "zh": "衍射光环强度 %", "en": "Ring Halo Intensity %" } },
+    "ghost_intensity": { "name": { "zh": "鬼影光斑强度 %", "en": "Ghost Intensity %" } },
+    "chromatic_spread": { "name": { "zh": "色散分离 %", "en": "Chromatic Spread %" } },
+    "edge_fade": { "name": { "zh": "边缘遮挡衰减 %", "en": "Edge Fade %" } },
+    "render_mode": {
+      "name": { "zh": "渲染模式", "en": "Render Mode" },
+      "options": {
+        "zh": [
+          "叠加到原图",
+          "透明背景 (Unmult)",
+          "黑底独立输出"
+        ],
+        "en": [
+          "Composite Over Original",
+          "Transparent Background",
+          "Black Background"
+        ]
+      }
+    },
+    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } }
+  }
+}
