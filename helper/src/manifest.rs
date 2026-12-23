@@ -4,6 +4,7 @@
 //! EffectCraft API 2 manifest and flat-parameter decoder for `mos.lightfactory`.
 
 use crate::engine::{self, Params, RenderMode};
+use crate::extras::{ExtrasParams, SourceMode};
 use serde_json::{json, Value};
 
 pub const EFFECT_ID: &str = "mos.lightfactory";
@@ -29,8 +30,25 @@ pub const I_CHROMATIC_SPREAD: usize = 15;
 pub const I_EDGE_FADE: usize = 16;
 pub const I_RENDER_MODE: usize = 17;
 pub const I_MIX: usize = 18;
+// Merged optical-flares extensions (slots 19..35)
+pub const I_SOURCE_MODE: usize = 19;
+pub const I_TRACK_THRESHOLD: usize = 20;
+pub const I_TRACK_FOCUS: usize = 21;
+pub const I_STREAK_INTENSITY: usize = 22;
+pub const I_STREAK_LENGTH: usize = 23;
+pub const I_STREAK_ANGLE: usize = 24;
+pub const I_STREAK_THICKNESS: usize = 25;
+pub const I_IRIS_INTENSITY: usize = 26;
+pub const I_IRIS_COUNT: usize = 27;
+pub const I_IRIS_BLADES: usize = 28;
+pub const I_IRIS_ROTATION: usize = 29;
+pub const I_IRIS_DISPERSION: usize = 30;
+pub const I_LENS_DIRT: usize = 31;
+pub const I_DIRT_SEED: usize = 32;
+pub const I_FLICKER_AMOUNT: usize = 33;
+pub const I_FLICKER_SPEED: usize = 34;
 #[allow(dead_code)]
-pub const FLAT_LEN: usize = 19;
+pub const FLAT_LEN: usize = 35;
 
 pub fn manifest() -> Value {
     json!({
@@ -38,9 +56,9 @@ pub fn manifest() -> Value {
         "id": EFFECT_ID,
         "name": "mos_光工厂",
         "category": "MOS 光效",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "author": "MOSSLS",
-        "description": "多元件光学镜头光晕插件：内置 6 款真实光学预设（105mm 经典、变形宽银幕蓝、星芒滤镜、烈日耀斑、科幻光环、金色圣光），支持彩虹棱镜扇光、光谱衍射光环、星芒控制、镜头边缘遮挡衰减与透明/黑底独立输出。",
+        "description": "多元件光学镜头光晕（已合并镜头光晕）：内置 6 款真实光学预设、彩虹棱镜扇光、光谱衍射光环、边缘遮挡衰减，并新增画面亮部追踪、变形宽银幕拉丝、多边形虹膜叶片光斑、镜头脏污与确定性闪烁。",
         "params": [
             {
                 "id": "preset",
@@ -192,7 +210,28 @@ pub fn manifest() -> Value {
                 "min": 0,
                 "max": 100,
                 "decimals": 1
-            }
+            },
+            // Merged from mos_镜头光晕: Light Tracking
+            {"id": "source_mode", "name": "光源模式", "type": "popup", "group": "光源追踪", "options": ["手动点位", "画面亮部追踪"], "default": 0},
+            {"id": "track_threshold", "name": "亮度触发阈值 %", "type": "slider", "group": "光源追踪", "default": 65.0, "min": 0.0, "max": 100.0, "decimals": 1},
+            {"id": "track_focus", "name": "追踪锐度 %", "type": "slider", "group": "光源追踪", "default": 50.0, "min": 0.0, "max": 100.0, "decimals": 1},
+            // Anamorphic Streak
+            {"id": "streak_intensity", "name": "拉丝强度 %", "type": "slider", "group": "变形拉丝", "default": 0.0, "min": 0.0, "max": 400.0, "sliderMax": 200.0, "decimals": 1},
+            {"id": "streak_length", "name": "拉丝长度 %", "type": "slider", "group": "变形拉丝", "default": 100.0, "min": 10.0, "max": 300.0, "sliderMin": 25.0, "sliderMax": 200.0, "decimals": 1},
+            {"id": "streak_angle", "name": "拉丝角度", "type": "angle", "group": "变形拉丝", "default": 0.0},
+            {"id": "streak_thickness", "name": "拉丝粗细 %", "type": "slider", "group": "变形拉丝", "default": 100.0, "min": 15.0, "max": 300.0, "sliderMin": 25.0, "sliderMax": 200.0, "decimals": 1},
+            // Polygonal Iris Ghosts
+            {"id": "iris_intensity", "name": "光斑强度 %", "type": "slider", "group": "虹膜光斑", "default": 0.0, "min": 0.0, "max": 400.0, "sliderMax": 200.0, "decimals": 1},
+            {"id": "iris_count", "name": "光斑数量", "type": "slider", "group": "虹膜光斑", "default": 8, "min": 0, "max": 16, "integer": true, "decimals": 0},
+            {"id": "iris_blades", "name": "光圈叶片数", "type": "slider", "group": "虹膜光斑", "default": 6, "min": 0, "max": 12, "integer": true, "decimals": 0},
+            {"id": "iris_rotation", "name": "叶片旋转", "type": "angle", "group": "虹膜光斑", "default": 15.0},
+            {"id": "iris_dispersion", "name": "光谱色散 %", "type": "slider", "group": "虹膜光斑", "default": 55.0, "min": 0.0, "max": 100.0, "decimals": 1},
+            // Lens Dirt
+            {"id": "lens_dirt", "name": "镜头脏污 %", "type": "slider", "group": "镜头脏污", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 1},
+            {"id": "dirt_seed", "name": "脏污随机种子", "type": "slider", "group": "镜头脏污", "default": 42, "min": 0, "max": 9999, "sliderMax": 200, "integer": true, "decimals": 0},
+            // Flicker
+            {"id": "flicker_amount", "name": "闪烁幅度 %", "type": "slider", "group": "闪烁动画", "default": 0.0, "min": 0.0, "max": 100.0, "decimals": 1},
+            {"id": "flicker_speed", "name": "闪烁速度", "type": "slider", "group": "闪烁动画", "default": 4.0, "min": 0.1, "max": 30.0, "sliderMax": 15.0, "decimals": 1}
         ]
     })
 }
@@ -260,6 +299,24 @@ pub fn parse_params(
         edge_fade: get_f64(flat, I_EDGE_FADE, 80.0).clamp(0.0, 100.0) as f32,
         render_mode: RenderMode::from_i32(mode_idx),
         mix: get_f64(flat, I_MIX, 100.0).clamp(0.0, 100.0) as f32,
+        extras: ExtrasParams {
+            source_mode: SourceMode::from_i32(get_f64(flat, I_SOURCE_MODE, 0.0).round() as i32),
+            track_threshold: (get_f64(flat, I_TRACK_THRESHOLD, 65.0) * 0.01).clamp(0.0, 1.0) as f32,
+            track_focus: (get_f64(flat, I_TRACK_FOCUS, 50.0) * 0.01).clamp(0.0, 1.0) as f32,
+            streak_intensity: (get_f64(flat, I_STREAK_INTENSITY, 0.0) * 0.01).clamp(0.0, 4.0) as f32,
+            streak_length: (get_f64(flat, I_STREAK_LENGTH, 100.0) * 0.01).clamp(0.1, 3.0) as f32,
+            streak_angle_rad: (get_f64(flat, I_STREAK_ANGLE, 0.0) as f32).to_radians(),
+            streak_thickness: (get_f64(flat, I_STREAK_THICKNESS, 100.0) * 0.01).clamp(0.15, 3.0) as f32,
+            iris_intensity: (get_f64(flat, I_IRIS_INTENSITY, 0.0) * 0.01).clamp(0.0, 4.0) as f32,
+            iris_count: get_f64(flat, I_IRIS_COUNT, 8.0).round().clamp(0.0, 16.0) as u32,
+            iris_blades: get_f64(flat, I_IRIS_BLADES, 6.0).round().clamp(0.0, 12.0) as u32,
+            iris_rotation_rad: (get_f64(flat, I_IRIS_ROTATION, 15.0) as f32).to_radians(),
+            iris_dispersion: (get_f64(flat, I_IRIS_DISPERSION, 55.0) * 0.01).clamp(0.0, 1.0) as f32,
+            lens_dirt: (get_f64(flat, I_LENS_DIRT, 0.0) * 0.01).clamp(0.0, 1.0) as f32,
+            dirt_seed: get_f64(flat, I_DIRT_SEED, 42.0).round().clamp(0.0, 9999.0) as u32,
+            flicker_amount: (get_f64(flat, I_FLICKER_AMOUNT, 0.0) * 0.01).clamp(0.0, 1.0) as f32,
+            flicker_speed: get_f64(flat, I_FLICKER_SPEED, 4.0).clamp(0.1, 30.0) as f32,
+        },
     }
 }
 

@@ -8,12 +8,17 @@
     "en": "mos_lightfactory"
   },
   "description": {
-    "zh": "多元件光学镜头光晕插件：内置 6 款真实光学预设（105mm 经典、变形宽银幕蓝、星芒滤镜、烈日耀斑、科幻光环、金色圣光），支持彩虹棱镜扇光、光谱衍射光环、星芒控制、镜头边缘遮挡衰减与透明/黑底独立输出。",
-    "en": "Multi-element optical lens flare synthesizer with 6 authentic optical presets (Classic 105mm, Anamorphic Blue, Star Filter, Bright Sunburst, Sci-Fi Ring, Golden Sacred), rainbow prism chroma fan, spectral diffraction ring halo, spike controls, realistic edge obscuration fade, and transparent unmult / black background modes."
+    "zh": "多元件光学镜头光晕（已合并镜头光晕）：内置 6 款真实光学预设、彩虹棱镜扇光、光谱衍射光环、边缘遮挡衰减，并新增画面亮部追踪、变形宽银幕拉丝、多边形虹膜叶片光斑、镜头脏污与确定性闪烁。",
+    "en": "Multi-element optical lens flare synthesizer (merged with Optical Flares): 6 authentic optical presets, rainbow prism chroma fan, diffraction ring halo, edge fade, plus brightest-spot tracking, anamorphic streak, chromatic polygonal iris ghosts, lens dirt, and deterministic flicker."
   },
   "groups": {
     "光学元件": { "zh": "光学元件", "en": "Optical Elements" },
-    "边缘与输出": { "zh": "边缘与输出", "en": "Edge & Output" }
+    "边缘与输出": { "zh": "边缘与输出", "en": "Edge & Output" },
+    "光源追踪": { "zh": "光源追踪", "en": "Light Tracking" },
+    "变形拉丝": { "zh": "变形拉丝", "en": "Anamorphic Streak" },
+    "虹膜光斑": { "zh": "虹膜光斑", "en": "Iris Ghosts" },
+    "镜头脏污": { "zh": "镜头脏污", "en": "Lens Dirt" },
+    "闪烁动画": { "zh": "闪烁动画", "en": "Flicker" }
   },
   "params": {
     "preset": {
@@ -64,6 +69,28 @@
         ]
       }
     },
-    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } }
+    "mix": { "name": { "zh": "总体混合 %", "en": "Mix %" } },
+    "source_mode": {
+      "name": { "zh": "光源模式", "en": "Source Mode" },
+      "options": {
+        "zh": ["手动点位", "画面亮部追踪"],
+        "en": ["Manual Point", "Brightest Spot Tracking"]
+      }
+    },
+    "track_threshold": { "name": { "zh": "亮度触发阈值 %", "en": "Luminance Threshold %" } },
+    "track_focus": { "name": { "zh": "追踪锐度 %", "en": "Tracking Focus %" } },
+    "streak_intensity": { "name": { "zh": "拉丝强度 %", "en": "Streak Intensity %" } },
+    "streak_length": { "name": { "zh": "拉丝长度 %", "en": "Streak Length %" } },
+    "streak_angle": { "name": { "zh": "拉丝角度", "en": "Streak Angle" } },
+    "streak_thickness": { "name": { "zh": "拉丝粗细 %", "en": "Streak Thickness %" } },
+    "iris_intensity": { "name": { "zh": "光斑强度 %", "en": "Iris Intensity %" } },
+    "iris_count": { "name": { "zh": "光斑数量", "en": "Iris Count" } },
+    "iris_blades": { "name": { "zh": "光圈叶片数", "en": "Iris Blades" } },
+    "iris_rotation": { "name": { "zh": "叶片旋转", "en": "Iris Rotation" } },
+    "iris_dispersion": { "name": { "zh": "光谱色散 %", "en": "Spectral Dispersion %" } },
+    "lens_dirt": { "name": { "zh": "镜头脏污 %", "en": "Lens Dirt %" } },
+    "dirt_seed": { "name": { "zh": "脏污随机种子", "en": "Dirt Seed" } },
+    "flicker_amount": { "name": { "zh": "闪烁幅度 %", "en": "Flicker Amount %" } },
+    "flicker_speed": { "name": { "zh": "闪烁速度", "en": "Flicker Speed" } }
   }
 }

@@ -7,6 +7,7 @@
 //! `mos_光工厂` (`mos.lightfactory`).
 
 mod engine;
+mod extras;
 mod lang;
 mod manifest;
 mod presets;
@@ -20,7 +21,7 @@ use std::time::Instant;
 
 const MAGIC: &str = "@ec-helper ";
 const PROTOCOL_VERSION: u32 = 1;
-const HELPER_VERSION: &str = "1.0.0";
+const HELPER_VERSION: &str = "1.1.0";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 struct ImageRef {
@@ -247,6 +248,7 @@ impl Host {
             frame.origin,
             layer_size,
             frame.scale,
+            time,
             &params,
         )?;
         self.write_image_from_buf(frame)?;

@@ -6,6 +6,7 @@
 //! Zero protocol, JSON, I/O, or localization dependencies so this module can be moved
 //! cleanly into standalone Rust crates or future EffectCraft native plug-ins.
 
+use crate::extras::{self, ExtrasCtx, ExtrasParams, SourceMode};
 use crate::presets::{self, GhostElem, GhostShape, PresetDef};
 use std::f32::consts::{PI, TAU};
 use std::thread;
@@ -64,6 +65,8 @@ pub struct Params {
     pub render_mode: RenderMode,
     /// Overall wet/dry mix in percent (`0.0` = bit-exact identity).
     pub mix: f32,
+    /// Merged optical-flares extensions (tracking, streak, polygonal iris, lens dirt, flicker).
+    pub extras: ExtrasParams,
 }
 
 impl Default for Params {
@@ -84,6 +87,7 @@ impl Default for Params {
             edge_fade: 80.0,
             render_mode: RenderMode::Composite,
             mix: 100.0,
+            extras: ExtrasParams::default(),
         }
     }
 }
@@ -190,6 +194,7 @@ struct FrameCtx<'a> {
     mix: f32,
     mode: RenderMode,
     ghosts: Vec<PreparedGhost>,
+    extras: ExtrasCtx,
 }
 
 #[inline]
@@ -273,6 +278,10 @@ fn prepare_ctx<'a>(
     layer_size: [f64; 2],
     view_scale: f64,
     params: &Params,
+    resolved_pos: [f32; 2],
+    trigger_gain: f32,
+    flicker_b: f32,
+    flicker_s: f32,
 ) -> FrameCtx<'a> {
     let preset = presets::get_preset(params.preset);
     let vs = if view_scale.is_finite() && view_scale > 0.0 {
@@ -301,8 +310,8 @@ fn prepare_ctx<'a>(
         h as f32
     };
 
-    let lx = sanitize(params.position[0]);
-    let ly = sanitize(params.position[1]);
+    let lx = sanitize(resolved_pos[0]);
+    let ly = sanitize(resolved_pos[1]);
     let cx = ox + 0.5 * lw;
     let cy = oy + 0.5 * lh;
     let vx = lx - cx;
@@ -319,10 +328,10 @@ fn prepare_ctx<'a>(
     let to_center_angle = axis_angle + PI;
 
     let ref_dim = 0.5 * (lw * lw + lh * lh).sqrt().max(1.0);
-    let flare_scale = (sanitize_nonneg(params.scale) / 100.0).clamp(0.05, 5.0);
+    let flare_scale = (sanitize_nonneg(params.scale) / 100.0).clamp(0.05, 5.0) * flicker_s;
     let r_scaled = ref_dim * flare_scale;
 
-    let bright = sanitize_nonneg(params.brightness) / 100.0;
+    let bright = (sanitize_nonneg(params.brightness) / 100.0) * trigger_gain * flicker_b;
     let fade_strength = (sanitize_nonneg(params.edge_fade) / 100.0).clamp(0.0, 1.0);
     let vis = compute_edge_visibility(lx, ly, [ox, oy], lw, lh);
     let primary_fade = 1.0 + (vis - 1.0) * fade_strength;
@@ -464,6 +473,19 @@ fn prepare_ctx<'a>(
         }
     }
 
+    let extras_ctx = extras::prepare(
+        lx,
+        ly,
+        [ox, oy],
+        lw,
+        lh,
+        r_scaled,
+        secondary_gain,
+        rot_rad,
+        [tint_r, tint_g, tint_b],
+        &params.extras,
+    );
+
     FrameCtx {
         preset,
         w,
@@ -518,6 +540,7 @@ fn prepare_ctx<'a>(
         mix,
         mode: params.render_mode,
         ghosts,
+        extras: extras_ctx,
     }
 }
 
@@ -877,6 +900,13 @@ fn eval_primary_flare(ctx: &FrameCtx<'_>, px: f32, py: f32) -> (f32, f32, f32) {
         }
     }
 
+    if ctx.extras.active {
+        let (er, eg, eb) = extras::eval(&ctx.extras, px, py);
+        r += er;
+        gr += eg;
+        b += eb;
+    }
+
     (sanitize_nonneg(r), sanitize_nonneg(gr), sanitize_nonneg(b))
 }
 
@@ -1029,6 +1059,7 @@ pub fn render(
     origin: [f64; 2],
     layer_size: [f64; 2],
     view_scale: f64,
+    time: f64,
     params: &Params,
 ) -> Result<(), String> {
     let expected = width
@@ -1051,7 +1082,56 @@ pub fn render(
         return Ok(());
     }
 
-    let ctx = prepare_ctx(width, height, origin, layer_size, view_scale, params);
+    let vs = if view_scale.is_finite() && view_scale > 0.0 {
+        view_scale
+    } else {
+        1.0
+    };
+    let lw_px = if layer_size[0].is_finite() && layer_size[0] > 0.0 {
+        layer_size[0] * vs
+    } else {
+        width as f64
+    };
+    let lh_px = if layer_size[1].is_finite() && layer_size[1] > 0.0 {
+        layer_size[1] * vs
+    } else {
+        height as f64
+    };
+    let (resolved_pos, trigger_gain) = match params.extras.source_mode {
+        SourceMode::ManualPoint => (params.position, 1.0_f32),
+        SourceMode::BrightestSpot => {
+            match extras::track_brightest_spot(
+                &pixels[..expected],
+                width,
+                height,
+                origin,
+                [lw_px, lh_px],
+                params.extras.track_threshold,
+                params.extras.track_focus,
+            ) {
+                Some((tx, ty, tg)) => ([tx, ty], tg),
+                None => (params.position, 0.0_f32),
+            }
+        }
+    };
+    let (flicker_b, flicker_s) = extras::flicker_factors(
+        params.extras.flicker_amount,
+        params.extras.flicker_speed,
+        time,
+    );
+
+    let ctx = prepare_ctx(
+        width,
+        height,
+        origin,
+        layer_size,
+        view_scale,
+        params,
+        resolved_pos,
+        trigger_gain,
+        flicker_b,
+        flicker_s,
+    );
     let row_stride = width * 4;
     let buf = &mut pixels[..expected];
 
@@ -1119,7 +1199,7 @@ mod tests {
             mix: 0.0,
             ..Params::default()
         };
-        render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &params).unwrap();
+        render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &params).unwrap();
         assert_eq!(buf.len(), orig.len());
         for (a, b) in buf.iter().zip(orig.iter()) {
             assert_eq!(a.to_bits(), b.to_bits());
@@ -1139,7 +1219,7 @@ mod tests {
                 render_mode: RenderMode::Transparent,
                 ..Params::default()
             };
-            render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &params).unwrap();
+            render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &params).unwrap();
             assert!(all_finite(&buf), "preset {p} produced non-finite pixel");
             let m = mean_rgb(&buf);
             assert!(m.0 + m.1 + m.2 > 0.02, "preset {p} rendered empty frame: {m:?}");
@@ -1194,9 +1274,9 @@ mod tests {
             render_mode: RenderMode::Black,
             ..Params::default()
         };
-        render(&mut center_buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_center).unwrap();
-        render(&mut out_fade, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_out_fade).unwrap();
-        render(&mut out_nofade, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_out_nofade).unwrap();
+        render(&mut center_buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_center).unwrap();
+        render(&mut out_fade, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_out_fade).unwrap();
+        render(&mut out_nofade, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_out_nofade).unwrap();
 
         let mc = mean_rgb(&center_buf);
         let mf = mean_rgb(&out_fade);
@@ -1221,7 +1301,7 @@ mod tests {
             mix: 100.0,
             ..Params::default()
         };
-        render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &params).unwrap();
+        render(&mut buf, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &params).unwrap();
         assert!(all_finite(&buf));
     }
 
@@ -1249,9 +1329,9 @@ mod tests {
             ..p_base
         };
 
-        render(&mut base, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_base).unwrap();
-        render(&mut with_fan, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_fan).unwrap();
-        render(&mut with_ring, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, &p_ring).unwrap();
+        render(&mut base, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_base).unwrap();
+        render(&mut with_fan, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_fan).unwrap();
+        render(&mut with_ring, w, h, [0.0, 0.0], [w as f64, h as f64], 1.0, 0.0, &p_ring).unwrap();
 
         let sum_diff = |a: &[f32], b: &[f32]| -> f32 {
             a.iter().zip(b.iter()).map(|(x, y)| (x - y).abs()).sum::<f32>() / (w * h) as f32
